@@ -33,7 +33,9 @@ const MapUpdater = ({ center }) => {
     const map = useMap();
     useEffect(() => {
         if (center) {
-            map.flyTo(center, 10, {
+            // Zoom in closer (12) for user location, standard (10) for cities
+            const zoomLevel = center.type === 'user' ? 12 : 10;
+            map.flyTo([center.lat, center.lon], zoomLevel, {
                 duration: 2
             });
         }
@@ -59,7 +61,14 @@ const FlightMap = ({ center, flights, onFlightClick }) => {
                     attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
                     url="https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png"
                 />
-                <MapUpdater center={mapCenter} />
+                <MapUpdater center={center} />
+
+                {/* User Location Marker */}
+                {center && center.type === 'user' && (
+                    <Marker position={[center.lat, center.lon]}>
+                        <Popup>You are here</Popup>
+                    </Marker>
+                )}
 
                 {flights.map((flight) => (
                     <Marker

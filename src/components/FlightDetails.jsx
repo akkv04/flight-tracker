@@ -43,10 +43,23 @@ const FlightDetails = ({ flight, onClose }) => {
                 <div className="h-px bg-gray-200"></div>
 
                 <div>
-                    <span className="text-gray-500 text-sm font-medium block mb-1">Coordinates</span>
-                    <div className="text-gray-600 text-xs font-mono">
-                        {flight.latitude.toFixed(4)}, {flight.longitude.toFixed(4)}
+                    <div>
+                        <span className="text-gray-500 text-sm font-medium block mb-1">Coordinates</span>
+                        <div className="text-gray-600 text-xs font-mono">
+                            {flight.latitude.toFixed(4)}, {flight.longitude.toFixed(4)}
+                        </div>
                     </div>
+
+                    {flight.callsign && (
+                        <a
+                            href={`https://flightaware.com/live/flight/${flight.callsign.trim()}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="block w-full text-center bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-4 rounded-lg transition-colors mt-4"
+                        >
+                            View Route & Destination ↗
+                        </a>
+                    )}
                 </div>
             </div>
         </div>

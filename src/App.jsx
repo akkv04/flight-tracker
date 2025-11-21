@@ -25,24 +25,38 @@ function App() {
       async (position) => {
         try {
           const { latitude, longitude } = position.coords;
-          // Attempt to get the city name
-          const locData = await reverseGeocode(latitude, longitude);
 
-          if (locData) {
-            setLocation(locData);
-            fetchFlightsForLocation(locData);
-          } else {
-            // Fallback if reverse geocoding fails but we have coords
-            const fallbackLoc = {
-              lat: latitude,
-              lon: longitude,
-              name: "My Location",
-              // Create a rough bounding box (approx 1 degree ~ 111km)
-              bounds: [latitude - 0.5, latitude + 0.5, longitude - 0.5, longitude + 0.5]
-            };
-            setLocation(fallbackLoc);
-            fetchFlightsForLocation(fallbackLoc);
+          // Calculate a ~20km bounding box (approx +/- 0.2 degrees)
+          // This ensures we get flights in the immediate vicinity regardless of what Nominatim says
+          const delta = 0.2;
+          const customBounds = [
+            latitude - delta,
+            latitude + delta,
+            longitude - delta,
+            longitude + delta
+          ];
+
+          // Attempt to get the city name for display, but use our custom bounds for data
+          let displayName = "My Location";
+          try {
+            const locData = await reverseGeocode(latitude, longitude);
+            if (locData && locData.name) {
+              displayName = locData.name;
+            }
+          } catch (e) {
+            // Ignore reverse geocode error, just use coords
           }
+
+          const userLocation = {
+            lat: latitude,
+            lon: longitude,
+            name: displayName,
+            bounds: customBounds,
+            type: 'user' // Tag as user location to show pin and zoom
+          };
+
+          setLocation(userLocation);
+          fetchFlightsForLocation(userLocation);
         } catch (err) {
           setError("Failed to get location details.");
         } finally {
@@ -51,9 +65,14 @@ function App() {
       },
       (err) => {
         console.error(err);
-        setError("Unable to retrieve your location.");
+        let msg = "Unable to retrieve your location.";
+        if (err.code === 1) msg = "Location access blocked. Click the 🔒 lock icon in your address bar, select 'Permissions' or 'Site Settings', and allow Location access.";
+        if (err.code === 2) msg = "Location unavailable. Please try again.";
+        if (err.code === 3) msg = "Location request timed out.";
+        setError(msg);
         setIsLoading(false);
-      }
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
     );
   };
 
